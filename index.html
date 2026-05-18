@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gráfico do Coração Animado</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-color: #0f111a;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ffffff;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+            color: #ff69b4;
+            text-shadow: 0 0 10px rgba(255, 105, 180, 0.3);
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #1e2233;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        canvas {
+            background-color: #121420;
+            border-radius: 10px;
+            border: 1px solid #2e344e;
+        }
+
+        .status {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #8792b3;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Análise Numérica: Coração de Batimentos</h1>
+        <canvas id="heartCanvas" width="600" height="600"></canvas>
+        <div class="status" id="statusLabel">Frequência K: Calculando...</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+        const statusLabel = document.getElementById('statusLabel');
+
+        // Configurações do plano cartesiano
+        const width = canvas.width;
+        const height = canvas.height;
+        const scale = 130; // Fator de zoom para os dados matemáticos caberem na tela
+        const originX = width / 2;
+        const originY = height / 2 + 50; // Desloca o eixo um pouco para baixo para centralizar o coração
+
+        // Parâmetros da equação
+        const X_LIMIT = Math.sqrt(3.3);
+        const passos = 1500; // Quantidade de pontos para renderizar a linha contínua
+        let tAnimation = 0; // Controla a velocidade da oscilação do frame
+
+        // Cria o array de pontos X baseado no limite matemático
+        const xValues = [];
+        for (let i = 0; i <= passos; i++) {
+            // Mapeia o índice para variar de -X_LIMIT até X_LIMIT
+            let currentX = -X_LIMIT + (i / passos) * (2 * X_LIMIT);
+            xValues.push(currentX);
+        }
+
+        function desenharPlanoCartesiano() {
+            ctx.strokeStyle = '#2e344e';
+            ctx.lineWidth = 1;
+
+            // Linhas de Grade (Grid)
+            for (let i = -3; i <= 3; i++) {
+                // Linhas verticais
+                ctx.beginPath();
+                ctx.moveTo(originX + i * scale, 0);
+                ctx.lineTo(originX + i * scale, height);
+                ctx.stroke();
+
+                // Linhas horizontais
+                ctx.beginPath();
+                ctx.moveTo(0, originY - i * scale);
+                ctx.lineTo(width, originY - i * scale);
+                ctx.stroke();
+            }
+
+            // Eixos principais (Pretos/fortes)
+            ctx.strokeStyle = '#525f8a';
+            ctx.lineWidth = 1.5;
+            
+            // Eixo X
+            ctx.beginPath();
+            ctx.moveTo(0, originY);
+            ctx.lineTo(width, originY);
+            ctx.stroke();
+
+            // Eixo Y
+            ctx.beginPath();
+            ctx.moveTo(originX, 0);
+            ctx.lineTo(originX, height);
+            ctx.stroke();
+        }
+
+        function animar() {
+            // Limpa o canvas para o próximo frame
+            ctx.clearRect(0, 0, width, height);
+            
+            desenharPlanoCartesiano();
+
+            // Varia o K dinamicamente entre 5 e 25 usando uma onda senoide
+            let k = 15 + 10 * Math.sin(tAnimation);
+            tAnimation += 0.03; // Velocidade da transição de batimentos
+
+            statusLabel.innerText = `Frequência K atual: ${k.toFixed(2)}`;
+
+            ctx.beginPath();
+            ctx.strokeStyle = '#ff69b4'; // Cor rosa igual à do seu estudo
+            ctx.lineWidth = 1.5;
+
+            for (let i = 0; i < xValues.length; i++) {
+                let x = xValues[i];
+
+                // --- A EQUAÇÃO DO SEU ESTUDO ---
+                // f(x) = x^(2/3) + 0.9 * sqrt(3.3 - x^2) * sin(k * pi * x)
+                let termoBase = Math.pow(Math.abs(x), 2/3);
+                let envelope = 0.9 * Math.sqrt(3.3 - x * x);
+                let frequencia = k * Math.PI * x;
+                let y = termoBase + envelope * Math.sin(frequencia);
+
+                // Conversão das coordenadas matemáticas para coordenadas de pixels da tela
+                let screenX = originX + x * scale;
+                let screenY = originY - y * scale; // Invertido porque no Canvas o Y cresce para baixo
+
+                if (i === 0) {
+                    ctx.moveTo(screenX, screenY);
+                } else {
+                    ctx.lineTo(screenX, screenY);
+                }
+            }
+
+            ctx.stroke();
+
+            // Chama o próximo frame de animação nativo do navegador
+            requestAnimationFrame(animar);
+        }
+
+        // Inicializa o loop
+        animar();
+    </script>
+</body>
+</html>
